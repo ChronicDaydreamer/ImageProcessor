@@ -1,15 +1,26 @@
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
-import java.nio.Buffer;
-
 import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
 
 public class Pixelizer {
     BufferedImage ogImage;
-
-    public void Pixelizer(){
-
+    //ArrayList<>() possibleColors;
+    //ArrayList<>() usedColors;
+    public Pixelizer(){
+        //List<List<Int>> listOfColors = new ArrayList<>();
+        //List<Int> inner = new ArrayList<>();
+        for(int i=0;i<256;i+=50){
+            for(int j=0;j<256;j+=50){
+                for(int k=0;k<256;k+=50){
+                    //inner.add(i);
+                    //inner.add(j);
+                    //inner.add(k);
+                    //listOfColors.add(inner);
+                }
+            }
+        }
+        //this.possibleColors=listOfColors;
     }
     /*
     This method reads in a file and then creates and assigns a BufferedImage object to be used later
@@ -111,6 +122,14 @@ public class Pixelizer {
         }
     }
 
+    public void floydSteinbergDither(){
+        for(int y=0;y<this.ogImage.getHeight();y++){
+            for(int x=1;x<this.ogImage.getWidth()-1;x++){
+                
+            }
+        }
+    }
+
     public void pixelThreshold(int x, int y, double threshold){
         int r=(this.ogImage.getRGB(x, y) >> 16) & 0xFF;
         int g=(this.ogImage.getRGB(x, y) >> 8) & 0xFF;
@@ -135,13 +154,28 @@ public class Pixelizer {
 
         this.ogImage.setRGB(x,y,((255 << 24) | (r << 16) | (g << 8) | b));
     }
+
+    public void assignColors(int colorNum){
+        if(colorNum==1){
+            //this.usedColors.add(this.possibleColors[0]);
+        }
+        for(int i=1;i<colorNum;i++){
+            //this.usedColors.add(this.possibleColors[i]);
+        }
+    }
+
+    //public float 3dDistance(List<Int> c1, List<Int> c2){
+      //  return Math.sqrt(Math.pow(c2[0]-c1[0],2)+Math.pow(c2[1]-c1[1],2)+Math.pow(c2[2]-c1[2],2));
+    //}
+
     public static void main(String[] args){
         Pixelizer pixelizer=new Pixelizer();
         pixelizer.imageReader("testImage.jpg");
-        //BufferedImage image =pixelizer.reduceResolution(Integer.parseInt(args[0]));
+        pixelizer.reduceResolution(Integer.parseInt(args[0]));
+        BufferedImage image =pixelizer.ogImage;
         //pixelizer.toGreyscale();
         //pixelizer.toBlackAndWhite(Double.parseDouble(args[1]));
-        pixelizer.bayerDither();
+        //pixelizer.bayerDither();
         pixelizer.imageToPNG();
     }
 }
