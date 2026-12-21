@@ -1,31 +1,33 @@
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.Objects;
 import javax.imageio.ImageIO;
 
 public class Pixelizer {
     BufferedImage ogImage;
-    //ArrayList<>() possibleColors;
-    //ArrayList<>() usedColors;
-    public Pixelizer(){
-        //List<List<Int>> listOfColors = new ArrayList<>();
-        //List<Int> inner = new ArrayList<>();
-        for(int i=0;i<256;i+=50){
-            for(int j=0;j<256;j+=50){
-                for(int k=0;k<256;k+=50){
-                    //inner.add(i);
-                    //inner.add(j);
-                    //inner.add(k);
-                    //listOfColors.add(inner);
-                }
+    int[][][] colorList;
+    Color[] newColorList;
+    public Pixelizer(String path){
+        this.colorList=new int[256][256][256];
+        this.imageReader(path);
+        for(int x=0;x<this.ogImage.getWidth();x++){
+            for(int y=0;y<this.ogImage.getHeight();y++){
+                //counting all the colors in this image for use by other methods
+                int pixelValue = this.ogImage.getRGB(x, y);
+                int a=(pixelValue >> 24) & 0xFF;
+                int r=(pixelValue >> 16) & 0xFF;
+                int g=(pixelValue >> 8) & 0xFF;
+                int b=pixelValue & 0xFF;
+                this.colorList[r][g][b]+=1;
             }
         }
-        //this.possibleColors=listOfColors;
     }
     /*
     This method reads in a file and then creates and assigns a BufferedImage object to be used later
     */
-    public void imageReader(String path){
+    public final void imageReader(String path){
         try {
             File inputFile = new File(path);
             BufferedImage image = ImageIO.read(inputFile);
@@ -52,6 +54,8 @@ public class Pixelizer {
                         r+=(pixelValue >> 16) & 0xFF;
                         g+=(pixelValue >> 8) & 0xFF;
                         b+=pixelValue & 0xFF;
+
+                        
                     }
                 }
                 a=a/(stepSize*stepSize);
@@ -100,8 +104,70 @@ public class Pixelizer {
             }
         }
     }
+    public Color[] flatDivision(int colorNum){
+        int newColorNum=(int)Math.pow((double)Math.ceil(Math.cbrt(colorNum)),3)+1;
+        Color[] colors=new Color[newColorNum];/*
+        int[] index=this.getMaxIndexFromArray();
+        colors[0]=new Color(index[0],index[1],index[2]);
+        this.colorList[index[0]][index[1]][index[2]]=0;*/
+        int i=0;
+        int stepSize=(int)Math.floor(256/Math.cbrt(colorNum));
+        for(int r=0;r<255;r+=stepSize){
+            for(int g=0;g<255;g+=stepSize){
+                for(int b=0;b<255;b+=stepSize){
+                    colors[i]=new Color(r,g,b);
+                    colors[i].printColor();
+                    i++;
+                }
+            }
+        }
+        Color[] withoutNulls = Arrays.stream(colors).filter(Objects::nonNull).toArray(Color[]::new);
+        return withoutNulls;
+    }
+    public void reduceColorSpace(int colorNum){
+        
+        Color[] colors=this.flatDivision(colorNum);
+;        for(int x=0;x<this.ogImage.getWidth();x++){
+            for(int y=0;y<this.ogImage.getHeight();y++){
+                int a=(this.ogImage.getRGB(x, y) >> 24) & 0xFF;
+                int r=(this.ogImage.getRGB(x, y) >> 16) & 0xFF;
+                int g=(this.ogImage.getRGB(x, y) >> 8) & 0xFF;
+                int b=this.ogImage.getRGB(x, y) & 0xFF;
+                double closestDistance=colors[0].getDistance(r,g,b);
+                int index=0;
+                for(int z=1;z<colors.length;z++){
+                    if(colors[z].getDistance(r,g,b)<closestDistance){
+                        closestDistance=colors[z].getDistance(r,g,b);
+                        index=z;
+                    }
+                }
 
-    
+                r=colors[index].getR();
+                g=colors[index].getG();
+                b=colors[index].getB();
+                int rgbValue = (a << 24) | (r << 16) | (g << 8) | b;
+                this.ogImage.setRGB(x, y, rgbValue);
+            }
+        }
+    }
+
+    public final int[] getMaxIndexFromArray(){
+        int max=this.colorList[0][0][0];
+        int[] index=new int[3];
+        for(int i =0;i<256;i++){
+            for(int j=0;j<256;j++){
+                for(int k=0;k<256;k++){
+                    if(this.colorList[i][j][k]>max){
+                        max=this.colorList[i][j][k];
+                        index[0]=i;
+                        index[1]=j;
+                        index[2]=k;
+                    }
+                }
+            }
+        }
+        return index;
+    }
     public void toBlackAndWhite(double threshold){
         this.toGreyscale();
         for(int y=0;y<this.ogImage.getHeight();y+=1){
@@ -155,27 +221,15 @@ public class Pixelizer {
         this.ogImage.setRGB(x,y,((255 << 24) | (r << 16) | (g << 8) | b));
     }
 
-    public void assignColors(int colorNum){
-        if(colorNum==1){
-            //this.usedColors.add(this.possibleColors[0]);
-        }
-        for(int i=1;i<colorNum;i++){
-            //this.usedColors.add(this.possibleColors[i]);
-        }
-    }
-
-    //public float 3dDistance(List<Int> c1, List<Int> c2){
-      //  return Math.sqrt(Math.pow(c2[0]-c1[0],2)+Math.pow(c2[1]-c1[1],2)+Math.pow(c2[2]-c1[2],2));
-    //}
-
     public static void main(String[] args){
-        Pixelizer pixelizer=new Pixelizer();
-        pixelizer.imageReader("testImage.jpg");
-        pixelizer.reduceResolution(Integer.parseInt(args[0]));
-        BufferedImage image =pixelizer.ogImage;
+        Pixelizer pixelizer=new Pixelizer("testImage.jpg");
+        pixelizer.reduceColorSpace(8);
+        //pixelizer.reduceResolution(Integer.parseInt(args[0]));
+        //BufferedImage image =pixelizer.ogImage;
         //pixelizer.toGreyscale();
         //pixelizer.toBlackAndWhite(Double.parseDouble(args[1]));
         //pixelizer.bayerDither();
+        
         pixelizer.imageToPNG();
     }
 }
