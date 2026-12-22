@@ -104,6 +104,10 @@ public class Pixelizer {
             }
         }
     }
+
+    /*
+    This method returns a list of colors by dividing the 3d color space evenly
+    */
     public Color[] flatDivision(int colorNum){
         int newColorNum=(int)Math.pow((double)Math.ceil(Math.cbrt(colorNum)),3)+1;
         Color[] colors=new Color[newColorNum];/*
@@ -124,8 +128,11 @@ public class Pixelizer {
         Color[] withoutNulls = Arrays.stream(colors).filter(Objects::nonNull).toArray(Color[]::new);
         return withoutNulls;
     }
+
+    /*
+    This method reduces the the colors of the ogImage by going pixel by pixel, and choosing the closest color in the color list to that pixel.
+    */
     public void reduceColorSpace(int colorNum){
-        
         Color[] colors=this.flatDivision(colorNum);
 ;        for(int x=0;x<this.ogImage.getWidth();x++){
             for(int y=0;y<this.ogImage.getHeight();y++){
@@ -151,6 +158,9 @@ public class Pixelizer {
         }
     }
 
+    /*
+    This method loops through a 3d array and returns the indecies for the maximum value
+    */
     public final int[] getMaxIndexFromArray(){
         int max=this.colorList[0][0][0];
         int[] index=new int[3];
@@ -168,6 +178,9 @@ public class Pixelizer {
         }
         return index;
     }
+    /*
+    This method loops through the image, pixel by pixel, and delegates to pixelThreshold to set the rgb values of each pixel
+    */
     public void toBlackAndWhite(double threshold){
         this.toGreyscale();
         for(int y=0;y<this.ogImage.getHeight();y+=1){
@@ -223,7 +236,7 @@ public class Pixelizer {
 
     public static void main(String[] args){
         Pixelizer pixelizer=new Pixelizer("testImage.jpg");
-        pixelizer.reduceColorSpace(8);
+        pixelizer.reduceColorSpace(Integer.parseInt(args[1]));
         //pixelizer.reduceResolution(Integer.parseInt(args[0]));
         //BufferedImage image =pixelizer.ogImage;
         //pixelizer.toGreyscale();
